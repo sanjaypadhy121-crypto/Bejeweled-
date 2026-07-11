@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gems Quest Classic</title>
+    <style>
+        :root {
+            --bg-color: #090514;
+            --panel-color: rgba(255, 255, 255, 0.08);
+            --text-color: #ffffff;
+            --accent-color: #a855f7;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: radial-gradient(circle, #2d124d 0%, var(--bg-color) 100%);
+            color: var(--text-color);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 430px;
+            height: 100%;
+            max-height: 820px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+        }
+
+        /* Screen Frameworks Overlays */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            background: radial-gradient(circle, #3b1766 0%, #0c071a 100%);
+            transition: opacity 0.3s ease, visibility 0.3s;
+            padding: 24px;
+            text-align: center;
+        }
+
+        .screen.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 8px;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.6);
+            background: linear-gradient(45deg, #c084fc, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 900;
+            letter-spacing: -1px;
+        }
+
+        .subtitle {
+            font-size: 1.05rem;
+            margin-bottom: 40px;
+            color: #c084fc;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(168, 85, 247, 0.4);
+            transition: transform 0.1s;
+        }
+
+        .btn:active {
+            transform: scale(0.96);
+        }
+
+        /* HUD Header dashboard */
+        #hud {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel-color);
+            padding: 12px 20px;
+            border-radius: 18px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.08);
+            margin-bottom: 8px;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hud-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #a855f7;
+        }
+
+        .hud-value {
+            font-size: 1.35rem;
+            font-weight: 800;
+        }
+
+        /* Main Jewel Grid Workspace Layout */
+        #grid-container {
+            width: 100%;
+            aspect-ratio: 1/1;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            padding: 6px;
+            box-shadow: inset 0 4px 20px rgba(0,0,0,0.7);
+            border: 1px solid rgba(255,255,255,0.05);
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            gap: 5px;
+            position: relative;
+        }
+
+        .gem-slot {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 8px;
+        }
+
+        .gem {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.2);
+            z-index: 2;
+            touch-action: none;
+        }
+
+        .gem.selected {
+            transform: scale(1.15);
+            z-index: 10;
+            filter: brightness(1.2) drop-shadow(0 0 8px rgba(255, 255, 255, 0.7));
+        }
+
+        .gem svg {
+            width: 88%;
+            height: 88%;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+        }
+
+        /* Destroy popping exit animations frames */
+        @keyframes gemPop {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0); opacity: 0; }
+        }
+
+        .gem.matched {
+            animation: gemPop 0.2s forwards ease-in;
+        }
+
+        #footer {
+            width: 100%;
+            text-align: center;
+            padding: 8px 0 0 0;
+        }
+
+        #hint-text {
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="home-screen" class="screen">
+            <h1>GEMS QUEST</h1>
+            <p class="subtitle">Match rows of shiny jewels</p>
+            <button class="btn" id="start-btn">PLAY GAME</button>
+        </div>
+
+        <div id="game-over-screen" class="screen hidden">
+            <h1>TIME'S UP!</h1>
+            <p class="subtitle" id="final-score-text">You collected 0 gems</p>
+            <button class="btn" id="restart-btn">PLAY AGAIN</button>
+        </div>
+
+        <div id="hud">
+            <div class="hud-item">
+                <span class="hud-label">Score</span>
+                <span class="hud-value" id="score-val">0</span>
+            </div>
+            <div class="hud-item">
+                <span class="hud-label">Time Left</span>
+                <span class="hud-value" id="time-val">60s</span>
+            </div>
+        </div>
+
+        <div id="grid-container"></div>
+
+        <div id="footer">
+            <span id="hint-text">Swipe or tap two adjacent gems to swap!</span>
+        </div>
+    </div>
+
+    <script>
+        const GRID_SIZE = 8;
+        const GEM_TYPES = 5;
+        let score = 0;
+        let timeLeft = 60;
+        let gameTimer = null;
+        let isLockInput = false;
+        let board = [];
+        
+        let selectedGem = null;
+        let startTouchX = 0;
+        let startTouchY = 0;
+
+        // Vector Crisp SVGs for clean rendering scaling 
+        const GEM_SVGS = [
+            // 0: Red Ruby Diamond
+            `<svg viewBox="0 0 100 100"><polygon points="50,5 90,35 50,95 10,35" fill="#ef4444"/><polygon points="50,15 80,38 50,80 20,38" fill="#f87171" opacity="0.6"/></svg>`,
+            // 1: Blue Sapphire Square
+            `<svg viewBox="0 0 100 100"><rect x="15" y="15" width="70" height="70" rx="10" fill="#3b82f6" transform="rotate(45 50 50)"/><rect x="28" y="28" width="44" height="44" rx="5" fill="#60a5fa" opacity="0.5" transform="rotate(45 50 50)"/></svg>`,
+            // 2: Green Emerald Triangle
+            `<svg viewBox="0 0 100 100"><polygon points="50,10 90,85 10,85" fill="#10b981"/><polygon points="50,25 75,80 25,80" fill="#34d399" opacity="0.6"/></svg>`,
+            // 3: Yellow Topaz Drop
+            `<svg viewBox="0 0 100 100"><polygon points="50,10 85,50 50,90 15,50" fill="#eab308"/><polygon points="50,22 72,50 50,78 28,50" fill="#fde047" opacity="0.6"/></svg>`,
+            // 4: Purple Amethyst Hexagon
+            `<svg viewBox="0 0 100 100"><polygon points="50,10 85,30 85,70 50,90 15,70 15,30" fill="#a855f7"/><polygon points="50,22 73,35 73,65 50,78 27,65 27,35" fill="#c084fc" opacity="0.5"/></svg>`
+        ];
+
+        const homeScreen = document.getElementById('home-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const gridContainer = document.getElementById('grid-container');
+        const scoreVal = document.getElementById('score-val');
+        const timeVal = document.getElementById('time-val');
+        const finalScoreText = document.getElementById('final-score-text');
+
+        document.getElementById('start-btn').addEventListener('click', startGame);
+        document.getElementById('restart-btn').addEventListener('click', startGame);
+
+        function startGame() {
+            homeScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            score = 0;
+            timeLeft = 60;
+            scoreVal.textContent = score;
+            timeVal.textContent = timeLeft + "s";
+            isLockInput = false;
+            
+            buildBoard();
+            
+            clearInterval(gameTimer);
+            gameTimer = setInterval(() => {
+                timeLeft--;
+                timeVal.textContent = timeLeft + "s";
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            clearInterval(gameTimer);
+            isLockInput = true;
+            finalScoreText.textContent = `You scored ${score} points!`;
+            gameOverScreen.classList.remove('hidden');
+        }
+
+        function buildBoard() {
+            gridContainer.innerHTML = '';
+            board = [];
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                board[r] = [];
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    const slot = document.createElement('div');
+                    slot.classList.add('gem-slot');
+                    gridContainer.appendChild(slot);
+
+                    let type;
+                    do {
+                        type = Math.floor(Math.random() * GEM_TYPES);
+                    } while (
+                        (c >= 2 && board[r][c-1].type === type && board[r][c-2].type === type) ||
+                        (r >= 2 && board[r-1][c].type === type && board[r-2][c].type === type)
+                    );
+
+                    const gem = document.createElement('div');
+                    gem.classList.add('gem');
+                    gem.innerHTML = GEM_SVGS[type];
+                    gem.dataset.row = r;
+                    gem.dataset.col = c;
+                    slot.appendChild(gem);
+
+                    board[r][c] = { type: type, element: gem };
+
+                    gem.addEventListener('touchstart', handleTouchStart, { passive: true });
+                    gem.addEventListener('touchend', handleTouchEnd, { passive: true });
+                    gem.addEventListener('mousedown', handleMouseDown);
+                }
+            }
+        }
+
+        function handleMouseDown(e) {
+            if (isLockInput) return;
+            selectGemElement(e.target);
+            startTouchX = e.clientX;
+            startTouchY = e.clientY;
+
+            const onMouseMove = (moveEvent) => {
+                const deltaX = moveEvent.clientX - startTouchX;
+                const deltaY = moveEvent.clientY - startTouchY;
+                if (Math.abs(deltaX) > 25 || Math.abs(deltaY) > 25) {
+                    processSwipe(deltaX, deltaY);
+                    document.removeEventListener('mousemove', onMouseMove);
+                }
+            };
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', () => {
+                document.removeEventListener('mousemove', onMouseMove);
+            }, { once: true });
+        }
+
+        function handleTouchStart(e) {
+            if (isLockInput) return;
+            selectGemElement(e.currentTarget);
+            const touch = e.touches[0];
+            startTouchX = touch.clientX;
+            startTouchY = touch.clientY;
+        }
+
+        function handleTouchEnd(e) {
+            if (isLockInput || !selectedGem) return;
+            const touch = e.changedTouches[0];
+            const deltaX = touch.clientX - startTouchX;
+            const deltaY = touch.clientY - startTouchY;
+            processSwipe(deltaX, deltaY);
+        }
+
+        function selectGemElement(element) {
+            if (selectedGem) selectedGem.classList.remove('selected');
+            selectedGem = element;
+            selectedGem.classList.add('selected');
+        }
+
+        function processSwipe(deltaX, deltaY) {
+            if (!selectedGem) return;
+
+            const r = parseInt(selectedGem.dataset.row);
+            const c = parseInt(selectedGem.dataset.col);
+            let targetR = r;
+            let targetC = c;
+
+            if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 20) {
+                return; 
+            }
+
+            if (Math.abs(deltaX) > Math.abs(deltaY)) {
+                targetC = deltaX > 0 ? c + 1 : c - 1;
+            } else {
+                targetR = deltaY > 0 ? r + 1 : r - 1;
+            }
+
+            if (targetR >= 0 && targetR < GRID_SIZE && targetC >= 0 && targetC < GRID_SIZE) {
+                swapGems(r, c, targetR, targetC);
+            } else {
+                selectedGem.classList.remove('selected');
+                selectedGem = null;
+            }
+        }
+
+        async function swapGems(r1, c1, r2, c2) {
+            isLockInput = true;
+            if (selectedGem) selectedGem.classList.remove('selected');
+
+            const gem1 = board[r1][c1];
+            const gem2 = board[r2][c2];
+
+            animateVisualSwap(gem1.element, gem2.element);
+
+            board[r1][c1] = gem2;
+            board[r2][c2] = gem1;
+            gem1.element.dataset.row = r2;
+            gem1.element.dataset.col = c2;
+            gem2.element.dataset.row = r1;
+            gem2.element.dataset.col = c1;
+
+            await new Promise(resolve => setTimeout(resolve, 200));
+
+            const hasMatches = checkAndProcessMatches();
+
+            if (!hasMatches) {
+                // Return pieces back if no valid combination is found
+                animateVisualSwap(gem1.element, gem2.element);
+                board[r1][c1] = gem1;
+                board[r2][c2] = gem2;
+                gem1.element.dataset.row = r1;
+                gem1.element.dataset.col = c1;
+                gem2.element.dataset.row = r2;
+                gem2.element.dataset.col = c2;
+                await new Promise(resolve => setTimeout(resolve, 180));
+                isLockInput = false;
+            }
+            
+            selectedGem = null;
+        }
+
+        function animateVisualSwap(el1, el2) {
+            const parent1 = el1.parentElement;
+            const parent2 = el2.parentElement;
+            parent1.appendChild(el2);
+            parent2.appendChild(el1);
+        }
+
+        function checkAndProcessMatches() {
+            let markedMatrix = Array(GRID_SIZE).fill(null).map(() => Array(GRID_SIZE).fill(false));
+            let matchFound = false;
+
+            // Horizontal Verification Loop
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE - 2; c++) {
+                    let type = board[r][c].type;
+                    if (type !== null && board[r][c+1].type === type && board[r][c+2].type === type) {
+                        markedMatrix[r][c] = markedMatrix[r][c+1] = markedMatrix[r][c+2] = true;
+                        matchFound = true;
+                    }
+                }
+            }
+
+            // Vertical Verification Loop
+            for (let c = 0; c < GRID_SIZE; c++) {
+                for (let r = 0; r < GRID_SIZE - 2; r++) {
+                    let type = board[r][c].type;
+                    if (type !== null && board[r+1][c].type === type && board[r+2][c].type === type) {
+                        markedMatrix[r][c] = markedMatrix[r+1][c] = markedMatrix[r+2][c] = true;
+                        matchFound = true;
+                    }
+                }
+            }
+
+            if (matchFound) {
+                executeMatchClear(markedMatrix);
+            }
+            return matchFound;
+        }
+
+        async function executeMatchClear(markedMatrix) {
+            let clearedCount = 0;
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (markedMatrix[r][c] && board[r][c].type !== null) {
+                        board[r][c].element.classList.add('matched');
+                        board[r][c].type = null;
+                        clearedCount++;
+                    }
+                }
+            }
+
+            score += clearedCount * 10;
+            scoreVal.textContent = score;
+
+            await new Promise(resolve => setTimeout(resolve, 200));
+
+            for (let r = 0; r < GRID_SIZE; r++) {
+                for (let c = 0; c < GRID_SIZE; c++) {
+                    if (markedMatrix[r][c] && board[r][c].element) {
+                        board[r][c].element.remove();
+                        board[r][c].element = null;
+                    }
+                }
+            }
+
+            shiftBoardColumnsDown();
+        }
+
+        async function shiftBoardColumnsDown() {
+            for (let c = 0; c < GRID_SIZE; c++) {
+                let emptySpaces = 0;
+                for (let r = GRID_SIZE - 1; r >= 0; r--) {
+                    if (board[r][c].type === null) {
+                        emptySpaces++;
+                    } else if (emptySpaces > 0) {
+                        let targetRow = r + emptySpaces;
+                        board[targetRow][c] = board[r][c];
+                        board[r][c] = { type: null, element: null };
+
+                        let el = board[targetRow][c].element;
+                        el.dataset.row = targetRow;
+                        
+                        const slots = gridContainer.children;
+                        slots[targetRow * GRID_SIZE + c].appendChild(el);
+                    }
+                }
+
+                // Append new elements from the top down to fill empty gaps
+                for (let r = emptySpaces - 1; r >= 0; r--) {
+                    let type = Math.floor(Math.random() * GEM_TYPES);
+                    const gem = document.createElement('div');
+                    gem.classList.add('gem');
+                    gem.innerHTML = GEM_SVGS[type];
+                    gem.dataset.row = r;
+                    gem.dataset.col = c;
+
+                    const slots = gridContainer.children;
+                    slots[r * GRID_SIZE + c].appendChild(gem);
+
+                    board[r][c] = { type: type, element: gem };
+
+                    gem.addEventListener('touchstart', handleTouchStart, { passive: true });
+                    gem.addEventListener('touchend', handleTouchEnd, { passive: true });
+                    gem.addEventListener('mousedown', handleMouseDown);
+                }
+            }
+
+            await new Promise(resolve => setTimeout(resolve, 150));
+
+            // Recursively evaluate any secondary cascading matches (combos)
+            if (checkAndProcessMatches()) {
+                // Loop execution continues matching cycle sequence
+            } else {
+                isLockInput = false;
+            }
+        }
+    </script>
+</body>
+</html>
